@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>取快递</title>
+<style>
+:root{--bg:#fff;--ink:#111;--muted:#777;--line:#111;--red:#d92d20;--chip:#111;--chip-ink:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#111;--ink:#f5f5f5;--muted:#aaa;--line:#f5f5f5;--chip:#f5f5f5;--chip-ink:#111}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;overflow-x:hidden}
+.stars{position:fixed;inset:0;pointer-events:none;z-index:0}
+.stars i{position:absolute;font-style:normal;color:var(--ink)}
+main{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:28px 20px 60px}
+header{display:flex;gap:18px;align-items:flex-start}
+.bear{width:92px;height:110px;flex:none}
+h1{font-size:40px;margin:2px 0 4px;letter-spacing:.02em}
+.sub{color:var(--muted);font-size:17px}
+.count{font-size:56px;font-weight:800;line-height:1.1}
+.count small{font-size:20px;font-weight:500;color:var(--muted)}
+.addbar{display:flex;justify-content:flex-end;margin:6px 0 18px}
+.peek{position:relative;background:none;border:0;color:var(--ink);cursor:pointer;padding:0}
+.peek svg{width:64px;height:44px;display:block}
+.peek b{position:absolute;right:-4px;bottom:2px;width:24px;height:24px;border-radius:50%;background:var(--chip);color:var(--chip-ink);display:grid;place-items:center;font-size:18px}
+.panel{display:none;border:2.5px solid var(--line);border-radius:22px;padding:16px;margin-bottom:22px;box-shadow:4px 4px 0 var(--line)}
+.panel.open{display:block}
+textarea,input,select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:11px 13px;margin:6px 0}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.btn{background:var(--chip);color:var(--chip-ink);border:2px solid var(--line);border-radius:999px;padding:10px 20px;font:inherit;font-weight:700;cursor:pointer}
+.btn.ghost{background:var(--bg);color:var(--ink)}
+.station{margin:26px 0 12px;display:flex;align-items:center;gap:10px}
+.station h2{font-size:21px;margin:0}
+.pill{background:var(--chip);color:var(--chip-ink);border-radius:999px;padding:3px 12px;font-size:14px;font-weight:700}
+.guide-link{margin-left:auto;background:none;border:0;color:var(--ink);font:inherit;cursor:pointer}
+.parcel-wrap{position:relative;margin-bottom:14px;border-radius:26px;overflow:hidden}
+.actions{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:stretch}
+.actions .picked{background:var(--ink);color:var(--bg);display:flex;align-items:center;padding:0 22px;font-weight:800}
+.actions .ops{display:flex}
+.actions button{border:0;font:inherit;font-weight:800;padding:0 22px;cursor:pointer}
+.actions .edit{background:#e8e8e8;color:#111}
+.actions .del{background:var(--red);color:#fff}
+.parcel{position:relative;background:var(--bg);border:3px solid var(--line);border-radius:26px;box-shadow:5px 5px 0 var(--line);padding:20px 22px;display:flex;gap:16px;align-items:center;touch-action:pan-y;user-select:none}
+.circle{width:38px;height:38px;border:3px solid var(--line);border-radius:50%;background:var(--bg);flex:none;cursor:pointer}
+.code{font-size:34px;font-weight:800;letter-spacing:.01em}
+.carrier{color:var(--muted);font-size:17px;margin-left:8px;font-weight:500}
+.loc{color:var(--ink);font-size:17px;margin-top:4px}
+.badge{margin-left:auto;background:var(--chip);color:var(--chip-ink);border-radius:999px;padding:6px 14px;font-weight:700;white-space:nowrap}
+.badge.overdue{background:var(--red);color:#fff}
+.empty{text-align:center;color:var(--muted);padding:48px 0;font-size:18px}
+.empty svg{width:110px;height:130px}
+.usual{margin-top:34px;color:var(--muted);font-weight:700}
+.usual .chips{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+.usual button{font:inherit;background:var(--bg);color:var(--ink);border:2.5px solid var(--line);border-radius:999px;padding:12px 20px;box-shadow:4px 4px 0 var(--line);cursor:pointer}
+.history{margin-top:40px}
+.history summary{font-size:19px;font-weight:700;cursor:pointer;list-style:none}
+.history .item{display:flex;gap:12px;align-items:center;padding:12px 4px;border-bottom:1.5px solid var(--muted);color:var(--muted)}
+.history .item s{font-size:20px;font-weight:700}
+.history button{margin-left:auto}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--chip);color:var(--chip-ink);border-radius:999px;padding:12px 20px;display:none;gap:16px;align-items:center;z-index:5;font-weight:700}
+.toast button{background:none;border:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
+dialog{border:3px solid var(--line);border-radius:24px;background:var(--bg);color:var(--ink);max-width:min(92vw,520px);width:100%;padding:22px}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+dialog li{margin:8px 0;font-size:17px}
+</style>
+</head>
+<body>
+<div class="stars" id="stars"></div>
+<main>
+  <header>
+    <svg class="bear" viewBox="0 0 100 120" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true">
+      <circle cx="28" cy="18" r="9"/><circle cx="72" cy="18" r="9"/>
+      <path d="M22 34 Q20 12 50 10 Q80 12 78 34 Q84 62 74 84 Q66 102 50 102 Q34 102 26 84 Q16 62 22 34Z"/>
+      <circle cx="40" cy="44" r="2.6" fill="currentColor"/><circle cx="60" cy="44" r="2.6" fill="currentColor"/>
+      <path d="M44 56 Q50 62 56 56 M50 56 V52"/>
+      <path d="M24 78 Q18 92 24 96 M76 78 Q82 92 76 96 M36 112 H64"/>
+    </svg>
+    <div>
+      <h1>取快递 ★</h1>
+      <div class="sub">待取包裹</div>
+      <div class="count"><span id="count">0</span> <small>件</small></div>
+    </div>
+  </header>
+
+  <div class="addbar">
+    <button class="peek" id="toggle" aria-label="添加包裹">
+      <svg viewBox="0 0 100 70" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true">
+        <circle cx="30" cy="16" r="8"/><circle cx="70" cy="16" r="8"/>
+        <path d="M18 66 Q16 24 50 22 Q84 24 82 66"/>
+        <circle cx="40" cy="44" r="2.6" fill="currentColor"/><circle cx="60" cy="44" r="2.6" fill="currentColor"/>
+        <path d="M44 56 Q50 62 56 56"/>
+      </svg><b id="toggleBadge">+</b>
+    </button>
+  </div>
+
+  <section class="panel" id="panel">
+    <textarea id="sms" rows="3" placeholder="粘贴取件短信，自动识别取件码和店铺"></textarea>
+    <div class="row">
+      <input id="code" placeholder="取件码，如 12-3-4567">
+      <input id="station" placeholder="店铺，如 示例驿站1号店">
+    </div>
+    <div class="row">
+      <input id="carrier" placeholder="快递公司（可选）">
+      <input id="date" type="date">
+    </div>
+    <button class="btn" id="add">录入</button>
+  </section>
+
+  <div id="list"></div>
+  <div class="usual" id="usual"></div>
+  <details class="history" id="history"></details>
+</main>
+
+<div class="toast" id="toast"><span>已取</span><button id="undo">撤销</button></div>
+<dialog id="guideDlg"><h2 id="guideTitle"></h2><div id="guideBody"></div>
+<p><button class="btn" onclick="document.getElementById('guideDlg').close()">关闭</button></p></dialog>
+
+<script>
+"use strict";
+const KEY="parcel-pickup-v1";
+const demo={parcels:[{id:1,code:"12-3-4567",station:"示例驿站1号店",carrier:"韵达",date:new Date().toISOString().slice(0,10),status:"pending"}],
+stations:{"示例驿站1号店":{text:"示例指南：进门右手边一排货架，按号牌顺序找。",shelves:{"12":"右手边第3个"}},
+"示例驿站2号店":{text:"示例指南：二楼左手边一排货架。",shelves:{}}}};
+let state=JSON.parse(localStorage.getItem(KEY)||"null")||structuredClone(demo);
+let lastPicked=null;
+const $=id=>document.getElementById(id);
+const save=()=>localStorage.setItem(KEY,JSON.stringify(state));
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const days=d=>Math.floor((Date.now()-new Date(d+"T00:00:00"))/864e5);
+function loc(p){const shelf=p.code.split("-")[0],layer=p.code.split("-")[1];
+  const pos=state.stations[p.station]?.shelves?.[shelf];
+  return pos?`${shelf}号货架：${pos} · 第${layer}层`:`${shelf}号货架 · 第${layer}层`;}
+function render(){
+  const pending=state.parcels.filter(p=>p.status==="pending");
+  $("count").textContent=pending.length;
+  const groups={};pending.forEach(p=>(groups[p.station]??=[]).push(p));
+  $("list").innerHTML=pending.length?Object.entries(groups).map(([st,ps])=>`
+    <div class="station"><span>★</span><h2>${esc(st)}</h2><span class="pill">${ps.length} 件</span>
+    <button class="guide-link" data-guide="${esc(st)}">店内位置 ›</button></div>
+    ${ps.map(p=>{const d=days(p.date);return `<div class="parcel-wrap">
+      <div class="actions"><div class="picked">松手已取</div><div class="ops">
+      <button class="edit" data-edit="${p.id}">改</button><button class="del" data-del="${p.id}">删除</button></div></div>
+      <div class="parcel" data-id="${p.id}"><button class="circle" data-pick="${p.id}" aria-label="标记已取"></button>
+      <div><span class="code">${esc(p.code)}</span><span class="carrier">${esc(p.carrier)}</span>
+      <div class="loc">◎ ${esc(loc(p))}</div></div>
+      <span class="badge ${d>=3?"overdue":""}">${d<=0?"今日到站":d>=3?`已放 ${d} 天`:`${d} 天前`}</span></div></div>`}).join("")}`).join("")
+  :`<div class="empty">没有待取的包裹，小熊可以歇一会儿了。</div>`;
+  const usual=Object.keys(state.stations).filter(s=>!groups[s]);
+  $("usual").innerHTML=usual.length?`常用店铺<div class="chips">${usual.map(s=>
+    `<button data-guide="${esc(s)}">${esc(s)}&nbsp; 店内位置</button>`).join("")}</div>`:"";
+  const done=state.parcels.filter(p=>p.status==="picked");
+  $("history").innerHTML=`<summary>★ 已取记录（${done.length}）</summary>`+done.map(p=>
+    `<div class="item"><s>${esc(p.code)}</s><span>${esc(p.station)}</span>
+     <button class="btn ghost" data-restore="${p.id}">恢复</button></div>`).join("");
+  bind();
+}
+function pick(id){const p=state.parcels.find(x=>x.id===id);if(!p)return;
+  p.status="picked";lastPicked=id;save();render();
+  $("toast").style.display="flex";setTimeout(()=>$("toast").style.display="none",5000);}
+function bind(){
+  document.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>pick(+b.dataset.pick));
+  document.querySelectorAll("[data-restore]").forEach(b=>b.onclick=()=>{
+    state.parcels.find(x=>x.id===+b.dataset.restore).status="pending";save();render();});
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{
+    if(confirm("删除这个包裹？")){state.parcels=state.parcels.filter(x=>x.id!==+b.dataset.del);save();render();}});
+  document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{
+    const p=state.parcels.find(x=>x.id===+b.dataset.edit);
+    const code=prompt("取件码",p.code);if(!code)return;
+    p.code=code.trim();p.station=(prompt("店铺",p.station)||p.station).trim();save();render();});
+  document.querySelectorAll("[data-guide]").forEach(b=>b.onclick=()=>{
+    const st=b.dataset.guide,g=state.stations[st]||{text:"还没有位置指南。",shelves:{}};
+    $("guideTitle").textContent=st+" · 店内位置";
+    $("guideBody").innerHTML=`<p>${esc(g.text)}</p><ul>${Object.entries(g.shelves)
+      .map(([k,v])=>`<li>${esc(k)}号货架：${esc(v)}</li>`).join("")}</ul>`;
+    $("guideDlg").showModal();});
+  document.querySelectorAll(".parcel").forEach(el=>swipe(el));
+}
+/* Swipe: right = picked, left = reveal edit/delete.
+   iOS touch pointers are implicitly captured by row children; when horizontal
+   lock transfers capture to the row, a bubbling lostpointercapture from a
+   child must not reset the gesture. Only reset when the row itself loses it. */
+function swipe(el){
+  let x0=0,dx=0,drag=false,locked=false,pid=null;
+  el.addEventListener("pointerdown",e=>{x0=e.clientX;dx=0;drag=true;locked=false;pid=e.pointerId;});
+  el.addEventListener("pointermove",e=>{
+    if(!drag||e.pointerId!==pid)return;dx=e.clientX-x0;
+    if(!locked&&Math.abs(dx)>10){locked=true;try{el.setPointerCapture(pid)}catch(_){}}
+    if(locked)el.style.transform=`translateX(${Math.max(-150,Math.min(150,dx))}px)`;});
+  const end=()=>{
+    if(!drag)return;drag=false;
+    if(dx>90){el.style.transition="transform .18s";el.style.transform="translateX(105%)";
+      setTimeout(()=>pick(+el.dataset.id),180);return;}
+    el.style.transition="transform .18s";
+    el.style.transform=dx<-70?"translateX(-150px)":"translateX(0)";
+    setTimeout(()=>el.style.transition="",200);};
+  el.addEventListener("pointerup",end);
+  el.addEventListener("pointercancel",()=>{drag=false;el.style.transform="translateX(0)";});
+  el.addEventListener("lostpointercapture",e=>{
+    if(e.target===el&&drag){drag=false;el.style.transform="translateX(0)";}});
+}
+$("toggle").onclick=()=>{const p=$("panel");p.classList.toggle("open");
+  $("toggleBadge").textContent=p.classList.contains("open")?"×":"+";};
+$("sms").addEventListener("input",e=>{
+  const t=e.target.value,m=t.match(/\d{1,3}-\d{1,3}-\d{4}/);
+  if(m)$("code").value=m[0];
+  const s=t.match(/([\u4e00-\u9fff][^，。\s]{1,30}?店)/);if(s)$("station").value=s[1];});
+$("add").onclick=()=>{
+  const code=$("code").value.trim(),station=$("station").value.trim();
+  if(!code||!station){alert("取件码和店铺都要填");return;}
+  const date=$("date").value||new Date().toISOString().slice(0,10);
+  if(state.parcels.some(p=>p.code===code&&p.station===station&&p.date===date&&p.status==="pending")){
+    alert("已经录过了");return;}
+  state.parcels.push({id:Date.now(),code,station,carrier:$("carrier").value.trim(),date,status:"pending"});
+  state.stations[station]??={text:"",shelves:{}};
+  save();render();$("sms").value=$("code").value=$("carrier").value="";};
+$("undo").onclick=()=>{if(lastPicked){state.parcels.find(x=>x.id===lastPicked).status="pending";
+  save();render();}$("toast").style.display="none";};
+$("date").value=new Date().toISOString().slice(0,10);
+$("stars").innerHTML=Array.from({length:26},()=>{const s=8+Math.random()*16;
+  return `<i style="left:${Math.random()*100}%;top:${Math.random()*100}%;font-size:${s}px;opacity:${.25+Math.random()*.75}">★</i>`}).join("");
+render();
+</script>
+</body>
+</html>
