@@ -1,0 +1,8 @@
+config.env
+*.env
+!examples/config.example.env
+secret.txt
+*.secret
+state/
+*.log
+__pycache__/
